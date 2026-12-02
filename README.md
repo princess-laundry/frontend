@@ -1,59 +1,111 @@
-# 사이드포커스 Android
+# 사이드포커스 — Android 앱
 
-측면 자세 인식 기반 집중 관리 앱의 Kotlin / Jetpack Compose 클라이언트입니다.
-기획서의 Android 앱 범위를 기준으로 만들었습니다. AI의 초기 규칙은 교체 가능한 `core` 모듈로 분리했습니다.
+사이드포커스의 Android 클라이언트입니다. 스마트폰 측면 카메라로 자세를 실시간 판정하고, 공부 세션을 기기에 기록한 뒤 서버로 동기화합니다.
 
-## 개발 환경
+> 프로젝트 전체 소개, 팀원, 시연 영상은 [princess-laundry 조직 페이지](https://github.com/princess-laundry)에 있습니다.
+> 건국대학교 2026학년도 2학기 졸업프로젝트 I (3177-003) · 3조 · Android 담당 신보연
 
-- JDK 21, Android SDK 35, Android 8.0(API 26) 이상
-- Android Studio에서 이 폴더를 열고 SDK 설치 후 실행
-- `./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
-- Windows에서는 `gradlew.bat` 사용
+## 앱 화면
 
-SDK가 없는 Windows PC에서는 `./tools/bootstrap-android.ps1 -InstallSdk`로 프로젝트의 `.tools` 폴더에 SDK를 설치할 수 있습니다.
-이 저장소에는 실행에 필요한 MediaPipe Lite 모델과 Gradle Wrapper를 포함합니다.
-일부 관리형 Windows 호스트의 Java 내부 소켓 오류가 발생하면 `./tools/verify.ps1 -Bootstrap`을 사용하세요.
+| 세팅 | 공부 | 리포트 |
+| :---: | :---: | :---: |
+| <img src="docs/demo/01-setup.png" width="220" alt="세팅 화면"> | <img src="docs/demo/02-study.png" width="220" alt="공부 화면"> | <img src="docs/demo/03-report.png" width="220" alt="리포트 화면"> |
+| 측면 구도 가이드, 3초 안정 후 자동 시작 | 현재 자세, 안내 문구, 순수 공부 시간 | 공부 시간, 바른 자세 비율, 자세 흐름 |
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`
+| 홈 (실기기) | 통계 | 설정 · 서버 연결 |
+| :---: | :---: | :---: |
+| <img src="docs/demo/00-home-device.png" width="220" alt="홈 화면"> | <img src="docs/demo/04-statistics.png" width="220" alt="통계 화면"> | <img src="docs/demo/06-server-connected.png" width="220" alt="서버 연결 화면"> |
+| 오늘 공부 시간과 바른 자세 비율 | 한국 시간 기준 달력, 날짜별 세션 | 서버 연결 상태, 전송 대기 건수 |
 
-## 구현 기능
+공부 화면과 리포트 캡처는 카메라 없이 실행하는 데모 모드입니다. 데모 기록은 실제 통계와 서버 업로드에서 제외됩니다.
 
-1. 홈: 오늘의 공부 시간, 바른 자세 비율, 최근 세션, 카메라 없는 데모
-2. 세팅: 권한 안내, 좌우 카메라 전환, 측면 가이드, 흔들림 감지, 3초 구도 안정 + 3초 카운트다운 자동 시작
-3. 공부: CameraX + MediaPipe 온디바이스 분석, 기본 5fps, 안정화된 자세 표시, 자리비움 1fps, 일시정지/재개/종료
-4. 기록: Room에 상태 구간과 시간 저장, 5초마다 임시 저장, 프로세스 중단 시 마지막 저장 시점까지 복구
-5. 리포트: 시간·자세 비율·알림 횟수·상태 타임라인, 기록 상세와 로컬 삭제
-6. 일별 통계: 한국 시간 기준 달력, 바른 자세 비율 색 농도, 날짜별 세션
-7. 설정: 소리/진동/끄기, 스켈레톤 모드, 저밝기, 한국어 시작 음성, 전체 데이터 삭제
-8. 서버 연결: HTTPS 기기 인증, 암호화 토큰, 설정 조회, 세션 업로드, WorkManager 재시도, 서버 사용자 삭제
+## 주요 기능
 
-데모는 항상 별도 표시되며 실제 통계와 업로드에서 제외됩니다. 앱을 백그라운드로 보내면 카메라를 중지하고 일시정지합니다. 돌아온 뒤 사용자가 이어하기를 누릅니다.
+| 화면 | 기능 |
+| --- | --- |
+| 홈 | 오늘의 공부 시간, 바른 자세 비율, 최근 세션, 카메라 없이 체험하는 데모 |
+| 세팅 | 카메라 권한 안내, 좌우 카메라 전환, 측면 구도 가이드, 흔들림 감지, 3초 구도 안정 + 카운트다운 후 자동 시작 |
+| 공부 | 실시간 자세 판정(바른 자세 / 거북목 / 자리비움), 화면 색·문구·소리·진동 알림, 일시정지/재개/종료 |
+| 리포트 | 공부 시간, 바른 자세 비율, 알림 횟수, 시간 순 자세 타임라인, 기록 삭제 |
+| 통계 | 바른 자세 비율에 따라 색 농도가 달라지는 달력, 날짜별 세션 목록 |
+| 설정 | 알림 소리/진동/끄기, 스켈레톤만 보기, 공부 중 화면 어둡게, 시작 음성 안내, 서버 연결, 전체 데이터 삭제 |
 
-## 모듈
+## 앱 내부 동작
 
-- `core`: Android에 의존하지 않는 자세 안정화·세션 집계·일별 통계·업로드 DTO, JVM 단위 테스트
-- `app/camera`: CameraX 수명주기, MediaPipe 프레임 변환, 센서, 스켈레톤
-- `app/data`: Room 세션 저장소, 영구 설정
-- `app/sync`: Retrofit 계약, Keystore 토큰, WorkManager 업로드
-- `app/ui`: Compose 홈·세팅·세션·리포트·기록·설정
+```
+CameraX (기본 5fps, 최신 프레임만 분석)
+  → MediaPipe Pose Landmarker Lite (기기 안에서 추론)
+  → Kotlin 자세 판정기 (ai 레포의 판정 모듈과 같은 규칙)
+  → 2초 안정화 → 화면 · 알림
+  → Room에 자세 구간 저장 (5초마다 임시 저장)
+  → 세션 종료 시 WorkManager로 서버 업로드
+```
 
-## 서버 담당자와 확인할 것
+- **카메라**: 밀린 프레임은 버리고 최신 프레임만 분석합니다. 자리비움 중에는 1fps로 낮춥니다. 앱이 백그라운드로 가면 카메라를 멈추고 일시정지합니다.
+- **판정 기준값**: 서버에서 받은 기준값 버전(현재 v2, 기울기 15°)을 사용하고, 세션마다 사용한 버전을 함께 저장합니다.
+- **기록 복구**: 앱 프로세스가 중단되어도 마지막 임시 저장 시점까지 세션을 복구합니다.
+- **오프라인 우선**: 기록은 먼저 기기에 저장되고, 서버에 연결되면 전송합니다. 실패하면 WorkManager가 재시도합니다.
+- **서버 인증**: 회원가입 없이 설치 ID로 기기 인증을 하고, 받은 토큰은 Android Keystore로 암호화해 보관합니다.
+- **개인정보**: 카메라 프레임과 관절 좌표는 메모리에서만 쓰고 버립니다. 서버에는 시간과 자세 상태만 보냅니다.
 
-앱은 서버 주소 없이 사용할 수 있습니다. 설정의 **개발용 서버 연결**에 HTTPS 기본 주소를 입력하면 인증·설정 API를 확인한 뒤 저장된 실제 기록을 전송합니다.
+## 기술 스택
 
-[API 계약과 미확정 필드](docs/backend-contract.md)를 먼저 확인하세요. 백엔드가 제공되지 않아 실제 서버와의 연동은 검증하지 않았습니다. 현재 통계·기록 조회는 Room을 기준으로 하며, 서버 기록의 다운로드/복원은 포함하지 않습니다.
+| 분류 | 사용 기술 |
+| --- | --- |
+| 언어 · UI | Kotlin, Jetpack Compose (Material 3) |
+| 카메라 · 자세 추정 | CameraX 1.4, MediaPipe Tasks Vision 0.10 (Pose Landmarker Lite) |
+| 저장 | Room 2.7, SharedPreferences |
+| 네트워크 · 동기화 | Retrofit 2.11, OkHttp 4.12, kotlinx.serialization, WorkManager 2.10 |
+| 보안 | Android Keystore |
+| 테스트 | JUnit, Robolectric, MockWebServer |
+| 대상 | Android 8.0(API 26) 이상, target API 35 |
 
-## 검증
+## 프로젝트 구조
 
-- `core` 단위 테스트: 공부/휴식 분리, 시간 역행, 날짜 경계, 가중 비율, 안정화, 구도 카운트다운, API 직렬화
-- MockWebServer 테스트: 401 재발급 한도, 멱등 요청, 200 중복 응답, 400/503 분기, 204 삭제
-- Robolectric UI 테스트: 홈 → 기록 → 설정 → 권한 안내 → 데모 → 일시정지/재개 → 종료/저장/리포트
-- UI 테스트 이미지: `app/build/screenshots/`
-- Android Lint 및 debug APK 빌드
+```
+core/            Android에 의존하지 않는 로직: 자세 안정화, 세션 집계, 일별 통계, 업로드 DTO
+app/
+  camera/        CameraX 수명주기, MediaPipe 프레임 변환, 센서, 스켈레톤
+  data/          Room 세션 저장소, 설정 저장
+  sync/          Retrofit API, Keystore 토큰, WorkManager 업로드
+  ui/            Compose 화면: 홈 · 세팅 · 공부 · 리포트 · 기록 · 설정
+docs/            서버 API 계약, 실기기 확인 항목, 발표 자료 캡처
+tools/           Android SDK 설치, 자동 검증 스크립트
+```
 
-[중간 발표용 화면과 서버 연결 확인 결과](docs/presentation/2026-11-21/README.md)를 참고하세요.
+## 실행 방법
 
-[실기기 확인 항목](docs/device-validation.md)에 카메라·음성·진동·성능 검증 방법을 정리했습니다. 백엔드 V4의 v2 설정은 골반→귀 기울기 15도와 안정화 2초를 제공합니다. 고개 숙임은 앱의 기본값 42도를 사용합니다. 구도가 안정되면 개인 기준 측정 없이 세션이 시작됩니다.
+1. JDK 21과 Android SDK 35를 준비합니다.
+2. Android Studio에서 이 폴더를 열고 실기기나 에뮬레이터에서 실행합니다.
+3. 명령줄로 빌드·테스트하려면 아래 명령을 사용합니다. Windows에서는 `gradlew.bat`을 씁니다.
 
-프레임과 랜드마크는 기기 메모리에서만 사용합니다. 원본 영상 저장 권한이나 업로드 API는 없습니다.
-라이브러리는 재현 가능한 빌드를 위해 버전을 고정합니다.
+```
+./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+```
+
+- APK 위치: `app/build/outputs/apk/debug/app-debug.apk`
+- SDK가 없는 Windows PC: `./tools/bootstrap-android.ps1 -InstallSdk`
+- MediaPipe Lite 모델과 Gradle Wrapper는 저장소에 포함되어 있습니다.
+
+서버 없이도 앱을 사용할 수 있습니다. 서버와 연결하려면 **설정 → 개발용 서버 연결**에 서버 주소를 입력합니다. USB로 연결한 실기기는 `http://127.0.0.1:8080`을 사용할 수 있습니다. API 형식은 [백엔드 계약](docs/backend-contract.md)을 참고하세요.
+
+## 테스트와 검증
+
+자동 테스트 39개 통과, Android Lint 오류 0개
+
+- **core 단위 테스트**: 공부/휴식 분리, 시간 역행, 날짜 경계, 가중 비율, 상태 안정화, 구도 카운트다운, API 직렬화
+- **MockWebServer 테스트**: 토큰 재발급 한도, 중복 업로드 방지, 400/503 오류 처리, 삭제 요청
+- **Robolectric UI 테스트**: 홈 → 기록 → 설정 → 권한 안내 → 데모 → 일시정지/재개 → 종료 → 리포트
+
+서버 연동 확인
+
+- 기기 인증과 판정 기준값 조회가 HTTP 200으로 성공하고, 앱이 기준값 v2를 받았습니다.
+- 실기기에서 마친 세션이 기준값 v2로 서버 DB에 저장되었습니다.
+
+<img src="docs/demo/07-server-db.png" alt="서버 DB의 sessions 테이블 조회 결과">
+
+카메라·음성·진동·성능 확인 방법은 [실기기 확인 항목](docs/device-validation.md), 중간 발표 캡처 조건은 [중간 발표용 화면 기록](docs/presentation/2026-11-21/README.md)에 정리했습니다.
+
+## 라이선스
+
+사용한 오픈소스 라이선스는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다.
